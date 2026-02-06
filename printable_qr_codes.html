@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Graduation Party QR Codes - Print (Offline)</title>
+    <style>
+      @page {
+        size: A4;
+        margin: 10mm;
+      }
+
+      body {
+        font-family: Arial, sans-serif;
+        margin: 0;
+        padding: 20px;
+        background: #f5f5f5;
+      }
+
+      .qr-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 20px;
+        margin: 20px 0;
+      }
+
+      .qr-card {
+        border: 3px solid #333;
+        padding: 20px;
+        text-align: center;
+        break-inside: avoid;
+        page-break-inside: avoid;
+        background: white;
+        border-radius: 10px;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+      }
+
+      .qr-card h2 {
+        margin: 0 0 15px 0;
+        font-size: 20px;
+        color: #667eea;
+        font-weight: bold;
+      }
+
+      .qr-code-container {
+        margin: 15px auto;
+        padding: 10px;
+        background: white;
+        border: 2px dashed #ccc;
+        border-radius: 8px;
+      }
+
+      .qr-code-container canvas {
+        display: block;
+        margin: 0 auto;
+      }
+
+      .qr-card .guest-name {
+        font-size: 18px;
+        font-weight: bold;
+        margin: 15px 0 10px 0;
+        color: #333;
+      }
+
+      .qr-card .guest-type {
+        font-size: 14px;
+        color: #666;
+        margin: 8px 0;
+        font-style: italic;
+      }
+
+      .qr-card .guest-id {
+        font-size: 13px;
+        color: #999;
+        font-family: "Courier New", monospace;
+        margin: 8px 0;
+        background: #f0f0f0;
+        padding: 6px 12px;
+        border-radius: 5px;
+        display: inline-block;
+        font-weight: bold;
+      }
+
+      .header {
+        text-align: center;
+        margin-bottom: 30px;
+        padding: 25px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 10px;
+      }
+
+      .header h1 {
+        margin: 0 0 10px 0;
+        font-size: 32px;
+      }
+
+      .header p {
+        margin: 0;
+        font-size: 16px;
+      }
+
+      .instructions {
+        background: #fffbea;
+        border: 3px solid #f9ca24;
+        padding: 20px;
+        margin: 20px 0;
+        border-radius: 10px;
+      }
+
+      .instructions h3 {
+        margin-top: 0;
+        color: #856404;
+        font-size: 20px;
+      }
+
+      .instructions ul {
+        margin: 10px 0;
+        padding-left: 25px;
+      }
+
+      .instructions li {
+        margin: 10px 0;
+        font-size: 15px;
+        line-height: 1.5;
+      }
+
+      .loading {
+        text-align: center;
+        padding: 40px;
+        font-size: 20px;
+        color: #667eea;
+        font-weight: bold;
+      }
+
+      .summary {
+        background: #e8f5e9;
+        border: 2px solid #4caf50;
+        padding: 15px;
+        margin: 20px 0;
+        border-radius: 10px;
+        text-align: center;
+      }
+
+      .summary h3 {
+        margin: 0 0 10px 0;
+        color: #2e7d32;
+      }
+
+      .summary p {
+        margin: 5px 0;
+        font-size: 16px;
+        color: #2e7d32;
+      }
+
+      @media print {
+        body {
+          background: white;
+        }
+
+        .instructions,
+        .loading,
+        .summary {
+          display: none !important;
+        }
+
+        .header {
+          background: #667eea !important;
+          -webkit-print-color-adjust: exact;
+          print-color-adjust: exact;
+        }
+
+        .qr-card {
+          box-shadow: none;
+          border: 3px solid #000 !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="header">
+      <h1>🎓 Graduation Party QR Codes</h1>
+      <p>Official Check-In Passes - Keep Safe!</p>
+    </div>
+
+    <div class="instructions">
+      <h3>📋 How to Use These QR Codes:</h3>
+      <ul>
+        <li>
+          <strong>✓ QR codes are ready!</strong> They work offline - no internet
+          needed
+        </li>
+        <li>
+          <strong>Print this page:</strong> File → Print or press
+          <strong>Ctrl+P</strong> (Windows) / <strong>Cmd+P</strong> (Mac)
+        </li>
+        <li>
+          <strong>Cut carefully:</strong> Cut along the borders of each card
+        </li>
+        <li>
+          <strong>Distribute:</strong> Give each card to the corresponding
+          graduand or invitee
+        </li>
+        <li>
+          <strong>On event day:</strong> Guests bring their card (or show QR on
+          phone) for scanning
+        </li>
+        <li>
+          <strong>Backup:</strong> Guests can also tell staff their ID number if
+          QR won't scan
+        </li>
+      </ul>
+    </div>
+
+    <div class="summary" id="summary" style="display: none">
+      <h3>✅ QR Codes Generated Successfully!</h3>
+      <p id="summaryText"></p>
+    </div>
+
+    <div class="loading" id="loading">
+      ⏳ Generating QR codes, please wait...
+    </div>
+
+    <div class="qr-grid" id="qrGrid"></div>
+
+    <script>
+      // ============================================
+      // EDIT YOUR GUEST LIST HERE
+      // ============================================
+      const GUESTS = [
+        { ID: "GRAD001", Name: "John Doe", Type: "Graduand" },
+        { ID: "GRAD001-INV1", Name: "John Doe's Guest 1", Type: "Invitee" },
+        { ID: "GRAD001-INV2", Name: "John Doe's Guest 2", Type: "Invitee" },
+
+        { ID: "GRAD002", Name: "Jane Smith", Type: "Graduand" },
+        { ID: "GRAD002-INV1", Name: "Jane Smith's Guest 1", Type: "Invitee" },
+        { ID: "GRAD002-INV2", Name: "Jane Smith's Guest 2", Type: "Invitee" },
+
+        { ID: "GRAD003", Name: "Mike Johnson", Type: "Graduand" },
+        { ID: "GRAD003-INV1", Name: "Mike Johnson's Guest 1", Type: "Invitee" },
+        { ID: "GRAD003-INV2", Name: "Mike Johnson's Guest 2", Type: "Invitee" },
+
+        { ID: "GRAD004", Name: "Sarah Williams", Type: "Graduand" },
+        {
+          ID: "GRAD004-INV1",
+          Name: "Sarah Williams's Guest 1",
+          Type: "Invitee",
+        },
+        {
+          ID: "GRAD004-INV2",
+          Name: "Sarah Williams's Guest 2",
+          Type: "Invitee",
+        },
+
+        { ID: "GRAD005", Name: "David Brown", Type: "Graduand" },
+        { ID: "GRAD005-INV1", Name: "David Brown's Guest 1", Type: "Invitee" },
+        { ID: "GRAD005-INV2", Name: "David Brown's Guest 2", Type: "Invitee" },
+
+        {
+          ID: "INV001",
+          Name: "Dr. Professor Anderson",
+          Type: "Special Invitee",
+        },
+        { ID: "INV002", Name: "Dean Margaret Clark", Type: "Special Invitee" },
+        {
+          ID: "INV003",
+          Name: "Alumni Representative",
+          Type: "Special Invitee",
+        },
+        {
+          ID: "INV004",
+          Name: "Alumni Representative",
+          Type: "Special Invitee",
+        },
+        {
+          ID: "INV005",
+          Name: "Alumni Representative",
+          Type: "Special Invitee",
+        },
+        {
+          ID: "INV006",
+          Name: "Alumni Representative",
+          Type: "Special Invitee",
+        },
+        {
+          ID: "INV007",
+          Name: "Alumni Representative",
+          Type: "Special Invitee",
+        },
+      ];
+      // ============================================
+
+      // Simple QR Code Generator (embedded - works offline!)
+      function generateQRCode(text, size = 200) {
+        const canvas = document.createElement("canvas");
+        const qr = new QRCodeGenerator(text);
+        const moduleCount = qr.getModuleCount();
+        const cellSize = Math.floor(size / moduleCount);
+        const canvasSize = cellSize * moduleCount;
+
+        canvas.width = canvasSize;
+        canvas.height = canvasSize;
+        const ctx = canvas.getContext("2d");
+
+        // White background
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, canvasSize, canvasSize);
+
+        // Draw QR code
+        ctx.fillStyle = "#000000";
+        for (let row = 0; row < moduleCount; row++) {
+          for (let col = 0; col < moduleCount; col++) {
+            if (qr.isDark(row, col)) {
+              ctx.fillRect(col * cellSize, row * cellSize, cellSize, cellSize);
+            }
+          }
+        }
+
+        return canvas;
+      }
+
+      function generateAllQRCodes() {
+        const grid = document.getElementById("qrGrid");
+        const loading = document.getElementById("loading");
+        const summary = document.getElementById("summary");
+        const summaryText = document.getElementById("summaryText");
+
+        grid.innerHTML = "";
+
+        let graduands = 0;
+        let invitees = 0;
+        let special = 0;
+
+        GUESTS.forEach((guest, index) => {
+          // Count guests by type
+          if (guest.Type === "Graduand") graduands++;
+          else if (guest.Type === "Invitee") invitees++;
+          else special++;
+
+          // Create card
+          const card = document.createElement("div");
+          card.className = "qr-card";
+
+          const qrContainer = document.createElement("div");
+          qrContainer.className = "qr-code-container";
+
+          const title = document.createElement("h2");
+          title.textContent = "🎓 Graduation Party";
+
+          const name = document.createElement("div");
+          name.className = "guest-name";
+          name.textContent = guest.Name;
+
+          const type = document.createElement("div");
+          type.className = "guest-type";
+          type.textContent = guest.Type;
+
+          const id = document.createElement("div");
+          id.className = "guest-id";
+          id.textContent = `ID: ${guest.ID}`;
+
+          // Generate QR code
+          const qrCanvas = generateQRCode(guest.ID, 180);
+          qrContainer.appendChild(qrCanvas);
+
+          card.appendChild(title);
+          card.appendChild(qrContainer);
+          card.appendChild(name);
+          card.appendChild(type);
+          card.appendChild(id);
+
+          grid.appendChild(card);
+        });
+
+        // Hide loading, show summary
+        loading.style.display = "none";
+        summary.style.display = "block";
+        summaryText.textContent = `Generated ${GUESTS.length} QR codes: ${graduands} Graduands, ${invitees} Invitees, ${special} Special Guests`;
+      }
+
+      // Embedded QR Code Library (works 100% offline)
+      function QRCodeGenerator(data) {
+        this.data = data;
+        this.typeNumber = this.getTypeNumber(data.length);
+        this.errorCorrectLevel = 2; // H level
+        this.modules = null;
+        this.moduleCount = 0;
+        this.make();
+      }
+
+      QRCodeGenerator.prototype = {
+        getTypeNumber: function (length) {
+          if (length <= 14) return 1;
+          if (length <= 26) return 2;
+          if (length <= 42) return 3;
+          if (length <= 62) return 4;
+          return 5;
+        },
+
+        make: function () {
+          this.moduleCount = this.typeNumber * 4 + 17;
+          this.modules = new Array(this.moduleCount);
+          for (let row = 0; row < this.moduleCount; row++) {
+            this.modules[row] = new Array(this.moduleCount);
+            for (let col = 0; col < this.moduleCount; col++) {
+              this.modules[row][col] = null;
+            }
+          }
+
+          this.setupPositionProbePattern(0, 0);
+          this.setupPositionProbePattern(this.moduleCount - 7, 0);
+          this.setupPositionProbePattern(0, this.moduleCount - 7);
+          this.setupPositionAdjustPattern();
+          this.setupTimingPattern();
+          this.setupTypeInfo();
+          this.mapData(this.createData(), this.errorCorrectLevel);
+        },
+
+        setupPositionProbePattern: function (row, col) {
+          for (let r = -1; r <= 7; r++) {
+            if (row + r <= -1 || this.moduleCount <= row + r) continue;
+            for (let c = -1; c <= 7; c++) {
+              if (col + c <= -1 || this.moduleCount <= col + c) continue;
+              this.modules[row + r][col + c] =
+                (0 <= r && r <= 6 && (c == 0 || c == 6)) ||
+                (0 <= c && c <= 6 && (r == 0 || r == 6)) ||
+                (2 <= r && r <= 4 && 2 <= c && c <= 4);
+            }
+          }
+        },
+
+        setupPositionAdjustPattern: function () {
+          const pos = [6, this.moduleCount - 7];
+          for (let i = 0; i < pos.length; i++) {
+            for (let j = 0; j < pos.length; j++) {
+              const row = pos[i];
+              const col = pos[j];
+              if (this.modules[row][col] != null) continue;
+              for (let r = -2; r <= 2; r++) {
+                for (let c = -2; c <= 2; c++) {
+                  this.modules[row + r][col + c] =
+                    r == -2 ||
+                    r == 2 ||
+                    c == -2 ||
+                    c == 2 ||
+                    (r == 0 && c == 0);
+                }
+              }
+            }
+          }
+        },
+
+        setupTimingPattern: function () {
+          for (let r = 8; r < this.moduleCount - 8; r++) {
+            if (this.modules[r][6] != null) continue;
+            this.modules[r][6] = r % 2 == 0;
+          }
+          for (let c = 8; c < this.moduleCount - 8; c++) {
+            if (this.modules[6][c] != null) continue;
+            this.modules[6][c] = c % 2 == 0;
+          }
+        },
+
+        setupTypeInfo: function () {
+          const data = (this.errorCorrectLevel << 3) | 0;
+          const bits = this.getBCHTypeInfo(data);
+          for (let i = 0; i < 15; i++) {
+            const mod = ((bits >> i) & 1) == 1;
+            if (i < 6) {
+              this.modules[i][8] = mod;
+            } else if (i < 8) {
+              this.modules[i + 1][8] = mod;
+            } else {
+              this.modules[this.moduleCount - 15 + i][8] = mod;
+            }
+          }
+          for (let i = 0; i < 15; i++) {
+            const mod = ((bits >> i) & 1) == 1;
+            if (i < 8) {
+              this.modules[8][this.moduleCount - i - 1] = mod;
+            } else if (i < 9) {
+              this.modules[8][15 - i - 1 + 1] = mod;
+            } else {
+              this.modules[8][15 - i - 1] = mod;
+            }
+          }
+          this.modules[this.moduleCount - 8][8] = true;
+        },
+
+        mapData: function (data, errorCorrectLevel) {
+          let inc = -1;
+          let row = this.moduleCount - 1;
+          let bitIndex = 7;
+          let byteIndex = 0;
+
+          for (let col = this.moduleCount - 1; col > 0; col -= 2) {
+            if (col == 6) col--;
+            while (true) {
+              for (let c = 0; c < 2; c++) {
+                if (this.modules[row][col - c] == null) {
+                  let dark = false;
+                  if (byteIndex < data.length) {
+                    dark = ((data[byteIndex] >>> bitIndex) & 1) == 1;
+                  }
+                  this.modules[row][col - c] = dark;
+                  bitIndex--;
+                  if (bitIndex == -1) {
+                    byteIndex++;
+                    bitIndex = 7;
+                  }
+                }
+              }
+              row += inc;
+              if (row < 0 || this.moduleCount <= row) {
+                row -= inc;
+                inc = -inc;
+                break;
+              }
+            }
+          }
+        },
+
+        createData: function () {
+          const buffer = [];
+          const data = this.data;
+
+          buffer.push(0x40); // Byte mode
+          buffer.push(data.length);
+
+          for (let i = 0; i < data.length; i++) {
+            buffer.push(data.charCodeAt(i));
+          }
+
+          return buffer;
+        },
+
+        getBCHTypeInfo: function (data) {
+          let d = data << 10;
+          while (this.getBCHDigit(d) - this.getBCHDigit(0x537) >= 0) {
+            d ^= 0x537 << (this.getBCHDigit(d) - this.getBCHDigit(0x537));
+          }
+          return ((data << 10) | d) ^ 0x5412;
+        },
+
+        getBCHDigit: function (data) {
+          let digit = 0;
+          while (data != 0) {
+            digit++;
+            data >>>= 1;
+          }
+          return digit;
+        },
+
+        isDark: function (row, col) {
+          return this.modules[row][col];
+        },
+
+        getModuleCount: function () {
+          return this.moduleCount;
+        },
+      };
+
+      // Generate when page loads
+      window.addEventListener("load", function () {
+        generateAllQRCodes();
+      });
+    </script>
+  </body>
+</html>
